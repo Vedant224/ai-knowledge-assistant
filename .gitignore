@@ -1,0 +1,27 @@
+# Local secrets and environment config
+.env
+.env.*
+!.env.example
+
+# Backend (Python)
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+.pytest_cache/
+
+# Backend runtime data (ChromaDB store and SQLite tasks DB)
+chroma/
+*.db
+*.sqlite3
+
+# Mobile (Expo / React Native)
+node_modules/
+.expo/
+.expo-shared/
+dist/
+*.apk
+*.aab
+
+# Kiro
+*.kiro
