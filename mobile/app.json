@@ -31,6 +31,11 @@
           }
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "5a3cc9b3-c4eb-428e-944e-a9bcc7708d5c"
+      }
+    }
   }
 }

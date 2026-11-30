@@ -13,7 +13,7 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "http://192.168.1.10:8000"
+        "EXPO_PUBLIC_API_URL": "https://ai-knowledge-assistant-frv7.onrender.com"
       }
     },
     "production": {}

@@ -4,6 +4,15 @@ A local-first AI Knowledge Assistant MVP combining **PDF/TXT document RAG**, **n
 
 ---
 
+## Live Demo & Deployment
+
+- **Live Backend API (Swagger):** https://ai-knowledge-assistant-frv7.onrender.com/docs
+- **Note:** Render's free tier takes ~60s to wake up after idle time and resets ephemeral storage (`backend/chroma/` and `backend/tasks.db`) on restart — upload `sample_docs/hr_policy.txt` first before testing RAG queries.
+
+<img src="docs/demo.jpg" width="320" alt="AI Knowledge Assistant mobile demo" />
+
+---
+
 ## Tech Stack
 
 - **Backend (`/backend`)**: Python 3.14, FastAPI, Uvicorn, Pydantic, `google-genai`, LangGraph, ChromaDB, `pypdf`, MCP Python SDK v2 (`MCPServer` + `stdio_client`/`ClientSession`), SQLite, `pytest`
@@ -164,7 +173,7 @@ Scan the QR code with the **Expo Go** app on Android (or Camera on iOS).
 
 Because `mobile/.env` is gitignored and not uploaded to EAS Build, `mobile/eas.json` holds `EXPO_PUBLIC_API_URL` inside the `preview` profile, and `mobile/app.json` configures `expo-build-properties` with `android.usesCleartextTraffic: true` so the release APK can talk to your local `http://` LAN backend.
 
-1. Set `build.preview.env.EXPO_PUBLIC_API_URL` in `mobile/eas.json` to `http://<YOUR_WIFI_IP>:8000`.
+1. Set `build.preview.env.EXPO_PUBLIC_API_URL` in `mobile/eas.json` to your backend URL (currently `https://ai-knowledge-assistant-frv7.onrender.com`, or `http://<YOUR_WIFI_IP>:8000` for local LAN).
 2. Trigger the APK build from `/mobile`:
    ```powershell
    cd mobile
