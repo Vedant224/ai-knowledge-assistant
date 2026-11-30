@@ -1,5 +1,4 @@
 import * as DocumentPicker from 'expo-document-picker';
-import { File, Paths } from 'expo-file-system';
 import { useEffect, useRef, useState } from 'react';
 import {
   FlatList,
@@ -78,16 +77,67 @@ function resolveUploadFilename(asset: DocumentPicker.DocumentPickerAsset): strin
   return base;
 }
 
+function parseErrorDetailFromText(
+  rawText: string,
+  fallbackStatus: number,
+): string {
+  if (rawText) {
+    try {
+      const body = JSON.parse(rawText) as { detail?: unknown };
+      if (typeof body.detail === 'string' && body.detail.trim()) {
+        return body.detail;
+      }
+    } catch {
+      // Non-JSON error body; fall back to status code.
+    }
+  }
+  return `Request failed with status ${fallbackStatus}.`;
+}
+
 async function extractErrorDetail(response: Response): Promise<string> {
   try {
-    const body = (await response.json()) as { detail?: unknown };
-    if (typeof body.detail === 'string' && body.detail.trim()) {
-      return body.detail;
-    }
+    return parseErrorDetailFromText(await response.text(), response.status);
   } catch {
-    // Non-JSON error body; fall back to status code.
+    return `Request failed with status ${response.status}.`;
   }
-  return `Request failed with status ${response.status}.`;
+}
+
+function uploadDocumentWithXhr(
+  url: string,
+  file: { uri: string; name: string; type: string },
+): Promise<unknown> {
+  return new Promise((resolve, reject) => {
+    const form = new FormData();
+    form.append('file', file as unknown as Blob);
+
+    // Expo SDK 58's expo/fetch rejects RN { uri, name, type } FormData parts, while
+    // runtime.native.ts keeps RN's FormData + XMLHttpRequest intact for native uploads.
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', url);
+    // Do not manually set Content-Type; RN XHR generates the multipart boundary.
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        if (!xhr.responseText) {
+          resolve(null);
+          return;
+        }
+        try {
+          resolve(JSON.parse(xhr.responseText));
+        } catch {
+          reject(new Error('Invalid JSON response from upload endpoint.'));
+        }
+        return;
+      }
+      reject(new Error(parseErrorDetailFromText(xhr.responseText, xhr.status)));
+    };
+    xhr.onerror = () => {
+      reject(new Error('Network error while uploading document.'));
+    };
+    xhr.ontimeout = () => {
+      reject(new Error('Document upload timed out.'));
+    };
+    xhr.send(form);
+  });
 }
 
 function formatToolResult(toolResult: ToolResultPayload): string {
@@ -177,39 +227,13 @@ function AssistantScreen() {
       const asset = picked.assets[0];
       setUploading(true);
 
-      // Expo SDK 58 expo/fetch rejects RN { uri, name, type } objects; pass an expo-file-system File.
-      // Copying under the original filename ensures File.name (Paths.basename(uri)) preserves .pdf/.txt.
-      const sourceFile = new File(asset.uri);
-      const targetFile = new File(Paths.cache, resolveUploadFilename(asset));
-      const copiedToTarget = sourceFile.uri !== targetFile.uri;
-      if (copiedToTarget) {
-        await sourceFile.copy(targetFile, { overwrite: true });
-      }
+      await uploadDocumentWithXhr(`${API_URL}/upload`, {
+        uri: asset.uri,
+        name: resolveUploadFilename(asset),
+        type: resolveMimeType(asset),
+      });
 
-      try {
-        const form = new FormData();
-        form.append('file', targetFile);
-
-        // Do not manually set Content-Type; fetch generates the multipart boundary.
-        const response = await fetch(`${API_URL}/upload`, {
-          method: 'POST',
-          body: form,
-        });
-
-        if (!response.ok) {
-          throw new Error(await extractErrorDetail(response));
-        }
-
-        await fetchDocuments();
-      } finally {
-        if (copiedToTarget && targetFile.exists) {
-          try {
-            targetFile.delete();
-          } catch {
-            // Best-effort cleanup of temporary upload copy.
-          }
-        }
-      }
+      await fetchDocuments();
     } catch (error: unknown) {
       const text =
         error instanceof Error ? error.message : 'Document upload failed.';
