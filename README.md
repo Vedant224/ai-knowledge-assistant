@@ -7,6 +7,7 @@ A local-first AI Knowledge Assistant MVP combining **PDF/TXT document RAG**, **n
 ## Live Demo & Deployment
 
 - **Live Backend API (Swagger):** https://ai-knowledge-assistant-frv7.onrender.com/docs
+- **Android APK Download (GitHub Releases):** https://github.com/Vedant224/ai-knowledge-assistant/releases/tag/v1
 - **Note:** Render's free tier takes ~60s to wake up after idle time and resets ephemeral storage (`backend/chroma/` and `backend/tasks.db`) on restart — upload `sample_docs/hr_policy.txt` first before testing RAG queries.
 
 <img src="docs/demo.jpg" width="320" alt="AI Knowledge Assistant mobile demo" />
